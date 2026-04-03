@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HDFC ERGO – Benefit Coverage Heatmap</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a18;padding:2rem 1rem}
+h1{font-size:18px;font-weight:500;margin-bottom:4px;color:#1a1a18}
+p.sub{font-size:13px;color:#5f5e5a;margin-bottom:1.5rem}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;align-items:center}
+.controls label{font-size:13px;color:#5f5e5a;margin-right:4px}
+.filter-btn{font-size:12px;padding:4px 12px;border-radius:20px;border:0.5px solid #b4b2a9;background:#fff;color:#5f5e5a;cursor:pointer;transition:all .15s}
+.filter-btn.active{background:#e8e6de;color:#1a1a18;border-color:#888780;font-weight:500}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:1.25rem}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:12px;color:#5f5e5a}
+.leg-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.table-scroll{overflow-x:auto;border:0.5px solid #d3d1c7;border-radius:12px;background:#fff}
+table{border-collapse:collapse;width:100%;min-width:780px}
+thead th{position:sticky;top:0;z-index:2;background:#f1efe8;padding:10px 8px;font-size:11px;font-weight:500;text-align:center;color:#5f5e5a;border-bottom:0.5px solid #d3d1c7;white-space:nowrap}
+thead th.benefit-col{text-align:left;min-width:160px;position:sticky;left:0;z-index:3;background:#f1efe8}
+tbody tr{border-bottom:0.5px solid #e8e6de}
+tbody tr:last-child{border-bottom:none}
+tbody tr.section-header td{background:#f1efe8;font-size:11px;font-weight:500;color:#5f5e5a;padding:6px 10px;text-transform:uppercase;letter-spacing:.05em}
+td.benefit-name{position:sticky;left:0;background:#fff;z-index:1;padding:8px 12px;font-size:12px;color:#1a1a18;min-width:160px;border-right:0.5px solid #d3d1c7}
+tbody tr:hover td.benefit-name{background:#f5f5f3}
+tbody tr:hover td{background:#f5f5f3}
+td.cell{text-align:center;padding:6px 4px;min-width:82px;cursor:default}
+.chip{display:inline-flex;align-items:center;justify-content:center;border-radius:4px;font-size:10px;font-weight:500;padding:3px 6px;line-height:1.3;max-width:76px;word-break:break-word}
+.c-green{background:#EAF3DE;color:#3B6D11}
+.c-red{background:#FCEBEB;color:#A32D2D}
+.c-amber{background:#FAEEDA;color:#854F0B}
+.c-blue{background:#E6F1FB;color:#185FA5}
+.tooltip{position:fixed;background:#fff;border:0.5px solid #b4b2a9;border-radius:8px;padding:8px 12px;font-size:12px;color:#1a1a18;pointer-events:none;z-index:99;max-width:220px;display:none;line-height:1.5;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.hidden-row{display:none}
+
+@media(prefers-color-scheme:dark){
+  body{background:#1c1c1a;color:#e8e6de}
+  h1{color:#e8e6de}
+  p.sub{color:#888780}
+  .filter-btn{background:#2c2c2a;color:#b4b2a9;border-color:#444441}
+  .filter-btn.active{background:#444441;color:#e8e6de;border-color:#888780}
+  .leg-item{color:#888780}
+  .table-scroll{border-color:#444441;background:#2c2c2a}
+  thead th{background:#2c2c2a;color:#888780;border-bottom-color:#444441}
+  tbody tr{border-bottom-color:#3a3a38}
+  tbody tr.section-header td{background:#242422;color:#888780}
+  td.benefit-name{background:#2c2c2a;color:#e8e6de;border-right-color:#444441}
+  tbody tr:hover td.benefit-name{background:#3a3a38}
+  tbody tr:hover td{background:#3a3a38}
+  .tooltip{background:#2c2c2a;border-color:#444441;color:#e8e6de}
+  .c-green{background:#27500A;color:#C0DD97}
+  .c-red{background:#791F1F;color:#F7C1C1}
+  .c-amber{background:#633806;color:#FAC775}
+  .c-blue{background:#0C447C;color:#B5D4F4}
+}
+</style>
+</head>
+<body>
+<h1>HDFC ERGO my: Optima Secure – Benefit Coverage Heatmap</h1>
+<p class="sub">All plans compared across 30+ benefits. Hover any cell for details.</p>
+
+<div class="controls">
+  <label>Filter:</label>
+  <button class="filter-btn active" onclick="filterStatus('all',this)">All</button>
+  <button class="filter-btn" onclick="filterStatus('C',this)">Covered</button>
+  <button class="filter-btn" onclick="filterStatus('NC',this)">Not covered</button>
+  <button class="filter-btn" onclick="filterStatus('OPT',this)">Optional</button>
+  <button class="filter-btn" onclick="filterStatus('LTD',this)">Limited</button>
+</div>
+
+<div class="legend">
+  <div class="leg-item"><div class="leg-dot c-green"></div>Covered (inbuilt)</div>
+  <div class="leg-item"><div class="leg-dot c-red"></div>Not covered</div>
+  <div class="leg-item"><div class="leg-dot c-amber"></div>Optional add-on</div>
+  <div class="leg-item"><div class="leg-dot c-blue"></div>Limited / conditional</div>
+</div>
+
+<div class="table-scroll">
+<table id="htable">
+<thead>
+<tr>
+  <th class="benefit-col">Benefit</th>
+  <th>Optima<br>Suraksha</th>
+  <th>Optima<br>Secure</th>
+  <th>Super<br>Secure</th>
+  <th>Secure<br>Global</th>
+  <th>Secure<br>Global Plus</th>
+  <th>Optima<br>Select</th>
+  <th>Optima<br>Lite</th>
+  <th>Secure+</th>
+</tr>
+</thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+
+<div class="tooltip" id="tip"></div>
+
+<script>
+const C='C',NC='NC',OPT='OPT',LTD='LTD';
+const plans=['Suraksha','Secure','Super Secure','Secure Global','Secure Global Plus','Select','Lite','Secure+'];
+
+const rows=[
+  {section:'Core Hospitalization'},
+  {b:'Hospitalization Expenses',s:[C,C,C,C,C,C,C,C],t:['Covered','Covered','Covered','Covered','Covered','Covered','Covered','Covered']},
+  {b:'Room Rent',s:[C,C,C,C,C,LTD,LTD,C],t:['At actuals','At actuals','At actuals','At actuals','At actuals','Single private room','Upto 1% BSI per day','At actuals']},
+  {b:'ICU',s:[C,C,C,C,C,C,LTD,C],t:['At actuals','At actuals','At actuals','At actuals','At actuals','At actuals','Upto 2% BSI per day','At actuals']},
+  {b:'Road Ambulance',s:[C,C,C,C,C,C,C,C],t:['Upto sum insured','Upto sum insured','Upto sum insured','Upto sum insured','Upto sum insured','Upto sum insured','Upto sum insured','Upto sum insured']},
+  {b:'Day Care Treatment',s:[C,C,C,C,C,C,C,C],t:['Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI']},
+
+  {section:'Specialized Treatments'},
+  {b:'Dental (Accidental)',s:[C,C,C,C,C,C,C,C],t:['Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI']},
+  {b:'Plastic Surgery',s:[C,C,C,C,C,C,C,C],t:['Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI']},
+  {b:'AYUSH Treatment',s:[C,C,C,C,C,C,C,C],t:['Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI']},
+  {b:'Organ Donor Expenses',s:[C,C,C,C,C,C,C,C],t:['Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI','Covered upto SI']},
+
+  {section:'Home & Domiciliary'},
+  {b:'Home Healthcare',s:[C,C,C,LTD,LTD,C,C,C],t:['Covered upto SI','Covered upto SI','Covered upto SI','India only','India only','Covered upto SI','Covered upto SI','Covered upto SI']},
+  {b:'Domiciliary Hospitalization',s:[C,C,C,LTD,LTD,C,C,C],t:['Covered upto SI','Covered upto SI','Covered upto SI','India only','India only','Covered upto SI','Covered upto SI','Covered upto SI']},
+
+  {section:'Pre & Post Hospitalization'},
+  {b:'Pre-Hospitalization',s:[C,C,C,LTD,C,C,LTD,C],t:['60 days','60 days','60 days','60 days (India only)','60 days','60 days','30 days','60 days']},
+  {b:'Post-Hospitalization',s:[C,C,C,LTD,C,C,LTD,C],t:['180 days','180 days','180 days','180 days (India only)','180 days','180 days','60 days','180 days']},
+
+  {section:'Bonus & Growth Benefits'},
+  {b:'Cumulative Bonus',s:[C,NC,NC,NC,NC,C,C,NC],t:['10% of BSI, max 100%','Not covered','Not covered','Not covered','Not covered','25% of BSI, max 100%','10% of BSI, max 100%','Not covered']},
+  {b:'Plus Benefit',s:[NC,C,C,C,C,OPT,OPT,NC],t:['Not covered','50% bonus, max 100%','50% bonus, max 100%','50% bonus, max 100%','50% bonus, max 100%','Optional: 50% bonus','Optional: 50% bonus','Not covered']},
+  {b:'Automatic Restore',s:[C,C,C,LTD,LTD,C,C,C],t:['100% of BSI','100% of BSI','100% of BSI','100% BSI, India only','100% BSI, India only','Unlimited times','Unlimited times','Unlimited times']},
+  {b:'Infinite Benefit',s:[NC,NC,OPT,NC,NC,NC,NC,C],t:['Not covered','Not covered','Optional: 100% BSI post every policy year','Not covered','Not covered','Not covered','Not covered','100% BSI post every policy year']},
+
+  {section:'Emergency & Ambulance'},
+  {b:'Emergency Air Ambulance',s:[C,C,C,C,C,NC,C,C],t:['Up to ₹5,00,000','Up to ₹5,00,000','Up to ₹5,00,000','Up to ₹5,00,000','Up to ₹5,00,000','Not covered','Up to ₹5,00,000','Up to ₹5,00,000']},
+  {b:'Daily Cash (Shared Room)',s:[C,C,C,LTD,LTD,NC,C,C],t:['₹800/day, max ₹4,800','₹800/day, max ₹4,800','₹1,000/day, max ₹6,000','₹800/day max ₹4,800 (India only)','₹800/day max ₹4,800 (India only)','Not covered','₹800/day, max ₹4,800','₹800/day, max ₹4,800']},
+
+  {section:'Protection & Security'},
+  {b:'Protect Benefit',s:[NC,C,C,C,C,OPT,OPT,C],t:['Not covered','Default: covered upto SI','Default: covered upto SI','Covered upto SI','Covered upto SI','Optional','Optional','Default: covered upto SI']},
+  {b:'Secure Benefit',s:[NC,C,C,LTD,LTD,NC,NC,C],t:['Not covered','Equal to 100% of BSI','Equal to 200% of BSI','100% of BSI, India only','100% of BSI, India only','Not covered','Not covered','Equal to 100% of BSI']},
+
+  {section:'Global Coverage'},
+  {b:'Global Cover (Emergency)',s:[NC,NC,NC,C,NC,NC,NC,NC],t:['Not covered','Not covered','Not covered','Covered outside India','Not covered','Not covered','Not covered','Not covered']},
+  {b:'Global Cover (Planned)',s:[NC,NC,NC,NC,C,NC,NC,NC],t:['Not covered','Not covered','Not covered','Not covered','Covered outside India (emergency + planned)','Not covered','Not covered','Not covered']},
+  {b:'Overseas Travel Secure',s:[NC,NC,NC,OPT,OPT,NC,NC,NC],t:['Not covered','Not covered','Not covered','Optional (outside India)','Optional (outside India)','Not covered','Not covered','Not covered']},
+
+  {section:'Other Benefits'},
+  {b:'E-Opinion (Critical Illness)',s:[LTD,LTD,C,C,C,NC,LTD,LTD],t:['In India only','In India only','Global','Global','Global','Not covered','In India only','In India only']},
+  {b:'Preventive Health Check-up',s:[C,C,C,C,C,OPT,C,C],t:['Inbuilt (amt varies by SI)','Inbuilt (amt varies by SI)','Inbuilt (amt varies by SI)','Inbuilt (amt varies by SI)','Inbuilt (amt varies by SI)','Optional add-on','Inbuilt (amt varies by SI)','Inbuilt (amt varies by SI)']},
+  {b:'Modification of Room Rent',s:[NC,OPT,OPT,NC,NC,OPT,NC,OPT],t:['Not covered','Optional: upto single private room','Optional: upto single private room','Not covered','Not covered','Optional: at actuals or shared room','Not covered','Optional: upto single private room']},
+  {b:'PED Wait Period Modification',s:[OPT,OPT,OPT,OPT,OPT,OPT,OPT,OPT],t:['Optional: 1yr / 2yr','Optional: 1yr / 2yr','Optional: 1yr / 2yr','Optional: 1yr / 2yr','Optional: 1yr / 2yr','Optional: 1yr / 2yr','Optional: 1yr / 2yr','Optional: 1yr / 2yr']},
+  {b:'Aggregate Deductible',s:[OPT,OPT,OPT,OPT,OPT,OPT,LTD,OPT],t:['Optional','Optional','Optional','Optional (India only)','Optional (India only)','Optional','Optional (limited options)','Optional']},
+];
+
+const lbl={C:'Covered',NC:'Not covered',OPT:'Optional',LTD:'Limited'};
+const cls={C:'c-green',NC:'c-red',OPT:'c-amber',LTD:'c-blue'};
+
+const tbody=document.getElementById('tbody');
+rows.forEach(row=>{
+  if(row.section){
+    const tr=document.createElement('tr');
+    tr.className='section-header';
+    tr.dataset.section='1';
+    tr.innerHTML=`<td colspan="9">${row.section}</td>`;
+    tbody.appendChild(tr);
+  } else {
+    const tr=document.createElement('tr');
+    tr.dataset.statuses=row.s.join(',');
+    let cells=`<td class="benefit-name">${row.b}</td>`;
+    row.s.forEach((s,i)=>{
+      cells+=`<td class="cell" data-tip="${row.b} — ${plans[i]}: ${row.t[i]}"><span class="chip ${cls[s]}">${lbl[s]}</span></td>`;
+    });
+    tr.innerHTML=cells;
+    tbody.appendChild(tr);
+  }
+});
+
+const tip=document.getElementById('tip');
+document.querySelectorAll('.cell').forEach(td=>{
+  td.addEventListener('mousemove',e=>{
+    tip.style.display='block';
+    tip.textContent=td.dataset.tip;
+    tip.style.left=(e.clientX+12)+'px';
+    tip.style.top=(e.clientY+12)+'px';
+  });
+  td.addEventListener('mouseleave',()=>tip.style.display='none');
+});
+
+function filterStatus(status,btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const allRows=[...document.querySelectorAll('#tbody tr')];
+  allRows.forEach(tr=>{
+    if(tr.dataset.section){
+      tr.classList.remove('hidden-row');
+    } else {
+      if(status==='all'){
+        tr.classList.remove('hidden-row');
+      } else {
+        const ss=tr.dataset.statuses.split(',');
+        if(ss.includes(status)) tr.classList.remove('hidden-row');
+        else tr.classList.add('hidden-row');
+      }
+    }
+  });
+  allRows.forEach((tr,i)=>{
+    if(tr.dataset.section){
+      let hasVisible=false;
+      for(let j=i+1;j<allRows.length;j++){
+        if(allRows[j].dataset.section) break;
+        if(!allRows[j].classList.contains('hidden-row')){hasVisible=true;break;}
+      }
+      if(!hasVisible) tr.classList.add('hidden-row');
+      else tr.classList.remove('hidden-row');
+    }
+  });
+}
+</script>
+</body>
+</html>
